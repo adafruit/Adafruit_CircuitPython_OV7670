@@ -51,8 +51,19 @@ On an Adafruit Metro M4 Grand Central, capture a 40x30 image into a buffer:
 
 .. code-block:: python3
 
+    import time
+
     import board
-    from adafruit_ov7670 import OV7670
+    import busio
+    import digitalio
+    from adafruit_ov7670 import OV7670, OV7670_SIZE_DIV16
+
+    # Ensure the camera is shut down, so that it releases the SDA/SCL lines,
+    # then create the configuration I2C bus
+    with digitalio.DigitalInOut(board.D39) as shutdown:
+        shutdown.switch_to_output(True)
+        time.sleep(0.001)
+        bus = busio.I2C(board.D24, board.D25)
 
     cam = OV7670(
         bus,
