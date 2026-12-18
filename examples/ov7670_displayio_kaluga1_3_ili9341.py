@@ -19,12 +19,14 @@ The audio board must be mounted between the Kaluga and the LCD, it provides the
 I2C pull-ups(!)
 """
 
+import sys
 import time
 
 import board
 import busio
 import displayio
 import fourwire
+import supervisor
 from adafruit_ili9341 import ILI9341
 
 from adafruit_ov7670 import (
@@ -34,14 +36,20 @@ from adafruit_ov7670 import (
     OV7670_TEST_PATTERN_COLOR_BAR,
 )
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 spi = busio.SPI(MOSI=board.LCD_MOSI, clock=board.LCD_CLK)
 display_bus = fourwire.FourWire(
     spi, command=board.LCD_D_C, chip_select=board.LCD_CS, reset=board.LCD_RST
 )
 display = ILI9341(display_bus, width=320, height=240)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 bus = busio.I2C(scl=board.CAMERA_SIOC, sda=board.CAMERA_SIOD)
 cam = OV7670(

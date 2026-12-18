@@ -3,6 +3,7 @@
 #
 # SPDX-License-Identifier: Unlicense
 
+import sys
 import time
 
 import board
@@ -10,6 +11,7 @@ import busio
 import digitalio
 import displayio
 import fourwire
+import supervisor
 from adafruit_seesaw.tftshield18 import TFTShield18
 from adafruit_st7735r import ST7735R
 
@@ -23,8 +25,11 @@ from adafruit_ov7670 import (
 
 # Pylint is unable to see that the "size" property of OV7670_GrandCentral exists
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 ss = TFTShield18()
 
@@ -36,6 +41,9 @@ display_bus = fourwire.FourWire(spi, command=tft_dc, chip_select=tft_cs)
 
 ss.tft_reset()
 display = ST7735R(display_bus, width=160, height=128, rotation=90, bgr=True, auto_refresh=False)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 ss.set_backlight(True)
 
